@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚡ Power Consumption Predictor</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 560px;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.5);
+            color: #fff;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        .header .icon { font-size: 48px; }
+        .header h1  { font-size: 1.8rem; font-weight: 700; margin-top: 8px; }
+        .header p   { color: rgba(255,255,255,0.55); font-size: 0.9rem; margin-top: 4px; }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+        .field { display: flex; flex-direction: column; margin-bottom: 16px; }
+        .field label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: rgba(255,255,255,0.65);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 6px;
+        }
+
+        .field select,
+        .field input {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 10px;
+            padding: 10px 14px;
+            color: #fff;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s, background 0.2s;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+        .field select { cursor: pointer; }
+        .field select:focus,
+        .field input:focus {
+            border-color: #a78bfa;
+            background: rgba(167,139,250,0.1);
+        }
+        .field select option { background: #302b63; color: #fff; }
+        .field input::placeholder { color: rgba(255,255,255,0.3); }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(90deg, #7c3aed, #a855f7);
+            border: none;
+            border-radius: 12px;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: opacity 0.2s, transform 0.1s;
+            letter-spacing: 0.04em;
+        }
+        .btn:hover   { opacity: 0.88; }
+        .btn:active  { transform: scale(0.98); }
+
+        /* Results */
+        .results {
+            margin-top: 28px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        .result-box {
+            background: rgba(255,255,255,0.06);
+            border-radius: 14px;
+            padding: 20px 16px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .result-box .label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: rgba(255,255,255,0.5);
+            margin-bottom: 8px;
+        }
+        .result-box .value {
+            font-size: 1.7rem;
+            font-weight: 800;
+        }
+        .result-box .unit {
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.5);
+            margin-top: 2px;
+        }
+        .box-total  { border-color: rgba(167,139,250,0.4); }
+        .box-total  .value { color: #c4b5fd; }
+        .box-loss   { border-color: rgba(251,146,60,0.4); }
+        .box-loss   .value { color: #fdba74; }
+
+        .loss-bar-wrap {
+            margin-top: 16px;
+            background: rgba(255,255,255,0.06);
+            border-radius: 12px;
+            padding: 16px;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        .loss-bar-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.55);
+            margin-bottom: 8px;
+        }
+        .loss-bar-track {
+            height: 8px;
+            border-radius: 99px;
+            background: rgba(255,255,255,0.1);
+            overflow: hidden;
+        }
+        .loss-bar-fill {
+            height: 100%;
+            border-radius: 99px;
+            background: linear-gradient(90deg, #f97316, #ef4444);
+            transition: width 0.6s ease;
+        }
+
+        .error {
+            margin-top: 20px;
+            background: rgba(239,68,68,0.15);
+            border: 1px solid rgba(239,68,68,0.4);
+            color: #fca5a5;
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 0.9rem;
+        }
+
+        .divider {
+            border: none;
+            border-top: 1px solid rgba(255,255,255,0.08);
+            margin: 24px 0 20px;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="header">
+        <div class="icon">⚡</div>
+        <h1>Power Consumption Predictor</h1>
+        <p>Predict total consumption &amp; T&amp;D loss</p>
+    </div>
+
+    <form action="/predict" method="post">
+        <div class="grid-2">
+            <div class="field">
+                <label>Region</label>
+                <select name="region" required>
+                    {% for r in regions %}
+                    <option value="{{ r }}" {% if request.form.get('region')==r %}selected{% endif %}>{{ r }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label>Season</label>
+                <select name="season" required>
+                    {% for s in seasons %}
+                    <option value="{{ s }}" {% if request.form.get('season')==s %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label>Day Type</label>
+                <select name="day_type" required>
+                    {% for d in day_types %}
+                    <option value="{{ d }}" {% if request.form.get('day_type')==d %}selected{% endif %}>{{ d }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label>Industry Type</label>
+                <select name="industry" required>
+                    {% for i in industries %}
+                    <option value="{{ i }}" {% if request.form.get('industry')==i %}selected{% endif %}>{{ i }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="field">
+                <label>Temperature (°C)</label>
+                <input type="number" name="temperature" step="0.1" min="-10" max="60"
+                       placeholder="e.g. 35"
+                       value="{{ request.form.get('temperature', '') }}" required>
+            </div>
+            <div class="field">
+                <label>Population (millions)</label>
+                <input type="number" name="population" step="0.1" min="0.1" max="50"
+                       placeholder="e.g. 2.5"
+                       value="{{ request.form.get('population', '') }}" required>
+            </div>
+        </div>
+
+        <div class="field">
+            <label>Previous Consumption (kWh)</label>
+            <input type="number" name="prev_consumption" step="1" min="10"
+                   placeholder="e.g. 800"
+                   value="{{ request.form.get('prev_consumption', '') }}" required>
+        </div>
+
+        <button class="btn" type="submit">⚡ Predict Now</button>
+    </form>
+
+    {% if error %}
+    <div class="error">⚠️ {{ error }}</div>
+    {% endif %}
+
+    {% if success %}
+    <hr class="divider">
+    <div class="results">
+        <div class="result-box box-total">
+            <div class="label">Total Consumption</div>
+            <div class="value">{{ total_consumption }}</div>
+            <div class="unit">kWh</div>
+        </div>
+        <div class="result-box box-loss">
+            <div class="label">T&amp;D Loss</div>
+            <div class="value">{{ td_loss }}</div>
+            <div class="unit">kWh</div>
+        </div>
+    </div>
+    <div class="loss-bar-wrap">
+        <div class="loss-bar-label">
+            <span>Transmission &amp; Distribution Loss</span>
+            <span>{{ loss_pct }}%</span>
+        </div>
+        <div class="loss-bar-track">
+            <div class="loss-bar-fill" id="lossBar"></div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+</body>
+</html>
